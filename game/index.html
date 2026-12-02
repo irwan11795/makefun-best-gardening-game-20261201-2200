@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GOLDENROW FARM — 4 seasons, 28 days, 24 crops, 12 pests</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #20261c; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: center center; }
+  #game { position: absolute; inset: 0; width: 1280px; height: 720px; display: block; touch-action: none; }
+  .panel { position: absolute; background: rgba(24, 26, 18, 0.82); color: #f4efe2; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.35); backdrop-filter: blur(2px); }
+  .panel h2 { margin: 0 0 6px; font-size: 13px; letter-spacing: 0.12em; color: #ffd94d; }
+  /* Top bar */
+  #topbar { left: 0; right: 0; top: 0; height: 54px; border-radius: 0; border-left: 0; border-right: 0; border-top: 0; display: flex; align-items: center; gap: 12px; padding: 0 18px 0 14px; }
+  #topbar .title { font-size: 21px; font-weight: 800; letter-spacing: 0.04em; color: #ffd94d; white-space: nowrap; }
+  #topbar .title small { display: block; font-size: 10px; color: #d8d2bd; letter-spacing: 0.18em; font-weight: 600; }
+  #topbar .stat { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  #topbar .stat small { display: block; font-size: 10px; color: #cfc8b2; font-weight: 600; letter-spacing: 0.08em; }
+  #season { color: #bfe8a0; }
+  #coins { color: #ffd94d; font-size: 19px; }
+  .meter { width: 110px; height: 10px; background: rgba(255,255,255,0.18); border-radius: 5px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: #4d9de0; }
+  #festivalin { margin-left: auto; font-size: 12px; font-weight: 800; color: #ffb37a; white-space: nowrap; flex: none; }
+  /* Season calendar strip */
+  #calendar { left: 0; right: 0; top: 54px; height: 32px; border-radius: 0; border-left: 0; border-right: 0; border-top: 0; display: flex; align-items: center; gap: 3px; padding: 0 12px; background: rgba(24, 26, 18, 0.72); }
+  #calendar .callabel { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: #d8d2bd; margin-right: 6px; }
+  .calday { display: inline-block; width: 20px; height: 20px; line-height: 20px; text-align: center; font-size: 11px; font-weight: 700; color: #1c2416; border-radius: 4px; opacity: 0.55; }
+  .calday.past { opacity: 0.35; }
+  .calday.now { opacity: 1; outline: 2px solid #fff; transform: scale(1.25); }
+  .callab { font-size: 10px; font-weight: 800; color: #d8d2bd; margin: 0 8px 0 4px; letter-spacing: 0.06em; }
+  /* Left: seed hotbar */
+  #hotbar { left: 10px; top: 100px; width: 172px; padding: 10px; }
+  #seedslots { display: flex; flex-direction: column; gap: 5px; }
+  .seed { display: flex; align-items: center; gap: 7px; width: 100%; box-sizing: border-box; padding: 6px 8px; font-size: 13px; font-weight: 700; color: #f4efe2; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.18); border-radius: 7px; cursor: pointer; text-align: left; }
+  .seed.moon { font-size: 12px; }
+  .seed:hover { background: rgba(255,255,255,0.16); }
+  .seed.sel { outline: 2px solid #ffd94d; background: rgba(255,217,77,0.18); }
+  .seed .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+  .seed .sname { flex: 1; }
+  .seed .scount { color: #bfe8a0; }
+  .seed .sprice { color: #ffd94d; }
+  .seed.water, .seed.moon { cursor: default; }
+  #tools { display: flex; gap: 5px; margin-top: 8px; }
+  #tools button { flex: 1; padding: 6px 0; font-size: 11px; font-weight: 800; letter-spacing: 0.03em; color: #f4efe2; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.18); border-radius: 7px; cursor: pointer; }
+  #tools button.sel { outline: 2px solid #ffd94d; background: rgba(255,217,77,0.18); }
+  .hint { margin: 8px 0 0; font-size: 11px; line-height: 1.45; color: #cfc8b2; }
+  /* Right: threats */
+  #threats { right: 10px; top: 100px; width: 232px; padding: 9px; }
+  #threats h2 { font-size: 12px; letter-spacing: 0.05em; white-space: nowrap; }
+  .threat { border: 1px solid rgba(255, 120, 90, 0.45); background: rgba(120, 30, 20, 0.35); border-radius: 8px; padding: 6px 8px; margin-bottom: 6px; }
+  .tname { font-size: 14px; font-weight: 800; color: #ffb3a3; }
+  .tdist { float: right; color: #ffd94d; }
+  .tstatus { font-size: 12px; color: #f4efe2; margin: 2px 0; }
+  .tcounter { font-size: 11px; font-weight: 700; color: #bfe8a0; }
+  .tbtn { margin-top: 5px; width: 100%; padding: 4px 0; font-size: 12px; font-weight: 800; color: #1a1a1a; background: #ffd94d; border: 0; border-radius: 6px; cursor: pointer; }
+  .calm { font-size: 12px; color: #bfe8a0; line-height: 1.4; }
+  #pestguide { font-size: 9px; line-height: 1.5; color: #a9a28a; margin-top: 4px; }
+  /* Bottom bar */
+  #bottombar { left: 0; right: 0; bottom: 0; height: 76px; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; display: flex; align-items: center; gap: 14px; padding: 0 14px; }
+  #inventory { display: flex; flex-wrap: wrap; gap: 5px; max-width: 430px; }
+  .invchip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18); border-radius: 14px; padding: 3px 9px; }
+  .invchip .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .invempty { font-size: 12px; color: #cfc8b2; }
+  #checklist { font-size: 12px; line-height: 1.5; color: #f4efe2; }
+  #checklist .done { color: #bfe8a0; }
+  #gamelog { font-size: 12px; color: #ffd94d; font-style: italic; max-width: 260px; }
+  .bigbtn { margin-left: auto; padding: 10px 16px; font-size: 14px; font-weight: 800; border-radius: 8px; border: 0; cursor: pointer; }
+  #cookbtn { background: #e07b39; color: #fff; }
+  #shopbtn { background: #7ec850; color: #1a1a1a; }
+  #nextday { background: #ffd94d; color: #1a1a1a; }
+  /* Overlays */
+  .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 14, 8, 0.55); z-index: 5; }
+  .overlay[hidden] { display: none; }
+  .sheet { width: 640px; max-height: 560px; overflow: auto; background: #262a1e; color: #f4efe2; border: 1px solid rgba(255,255,255,0.3); border-radius: 12px; padding: 18px; }
+  .sheet h2 { margin: 0 0 10px; font-size: 18px; color: #ffd94d; }
+  .shoprow { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid rgba(255,255,255,0.12); font-size: 13px; }
+  .shopname { font-weight: 800; width: 130px; flex: none; }
+  .shopfx { flex: 1; color: #cfc8b2; font-size: 12px; }
+  .shoprow button { padding: 5px 12px; font-weight: 800; font-size: 12px; border-radius: 6px; border: 0; background: #ffd94d; color: #1a1a1a; cursor: pointer; }
+  .shoprow button:disabled { background: rgba(255,255,255,0.15); color: #a9a28a; cursor: default; }
+  #shopclose { float: right; background: none; border: 0; color: #f4efe2; font-size: 20px; cursor: pointer; }
+  #festival .sheet { text-align: center; width: 520px; }
+  #gradetext { font-size: 44px; font-weight: 900; color: #ffd94d; margin: 8px 0; letter-spacing: 0.05em; }
+  #festivalstats { font-size: 14px; color: #d8d2bd; }
+  #againbtn { margin-top: 16px; padding: 10px 22px; font-size: 15px; font-weight: 800; border: 0; border-radius: 8px; background: #ffd94d; color: #1a1a1a; cursor: pointer; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #jserrors, #selftest { position: absolute; left: 0; bottom: 80px; max-width: 600px; background: rgba(120,0,0,0.85); color: #fff; font-size: 11px; padding: 6px; z-index: 9; white-space: pre-wrap; }
+  #selftest { background: rgba(0,80,0,0.85); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="720" aria-label="Goldenrow Farm: plant, water and harvest across four seasons"></canvas>
+
+  <div id="topbar" class="panel">
+    <div class="title">GOLDENROW FARM<small>WREN · GOLDENROW VALLEY</small></div>
+    <div class="stat"><small>SEASON</small><span id="season">Summer 4/7 • Sunny 24°C</span></div>
+    <div class="stat"><small>COINS</small><span id="coins">40c</span></div>
+    <div class="stat"><small>WATER · RAIN BARREL</small><span id="water">70/100</span><div class="meter"><i id="waterbar" style="width:70%"></i></div></div>
+    <div class="stat"><small>COMPOST</small><span id="compost">5 kg</span></div>
+    <div class="stat"><small>ENERGY</small><span id="energy">⚡ 10/10</span></div>
+    <div id="festivalin">HARVEST FESTIVAL IN 27 d</div>
+  </div>
+
+  <div id="calendar" class="panel"><span class="callabel">SEASON CALENDAR</span></div>
+
+  <div id="hotbar" class="panel">
+    <h2>SEEDS — PICK ONE</h2>
+    <div id="seedslots"></div>
+    <div id="tools">
+      <button data-tool="seed" class="sel">🌱 SEED</button>
+      <button data-tool="water">💧 WATER</button>
+      <button data-tool="compost">🍂 COMPOST</button>
+    </div>
+    <p class="hint">Click a bed: plant · water · harvest. Shift+click a seed to buy 1. Moonbloom only blooms after dusk — water it late for 5× coins.</p>
+  </div>
+
+  <div id="threats" class="panel">
+    <h2>THREATS — WHAT STOPS THEM</h2>
+    <div id="threatlist"></div>
+    <div id="pestguide"></div>
+  </div>
+
+  <div id="bottombar" class="panel">
+    <div>
+      <div style="font-size:10px;font-weight:800;letter-spacing:0.12em;color:#ffd94d">HARVEST BASKET</div>
+      <div id="inventory"></div>
+    </div>
+    <div>
+      <div style="font-size:10px;font-weight:800;letter-spacing:0.12em;color:#ffd94d">TODAY</div>
+      <div id="checklist"></div>
+    </div>
+    <div id="gamelog"></div>
+    <button id="cookbtn" class="bigbtn">🍳 COOK</button>
+    <button id="shopbtn" class="bigbtn">🔨 BUILD</button>
+    <button id="nextday" class="bigbtn">NEXT DAY ▶</button>
+  </div>
+
+  <div id="shop" class="overlay" hidden>
+    <div class="sheet">
+      <button id="shopclose">✕</button>
+      <h2 id="shoptitle">BUILDS</h2>
+      <div id="shoplist"></div>
+    </div>
+  </div>
+
+  <div id="festival" class="overlay" hidden>
+    <div class="sheet">
+      <h2>🎉 HARVEST FESTIVAL — DAY 28 🎉</h2>
+      <div id="gradetext">GRADE A</div>
+      <div id="festivalstats"></div>
+      <p style="font-size:13px;color:#cfc8b2">Four seasons, twenty-eight days — Goldenrow Valley thanks you, Wren.</p>
+      <button id="againbtn">PLAY AGAIN — NEW SEASON</button>
+    </div>
+  </div>
+
+  <p id="status" role="status" aria-live="polite"></p>
+  <div id="jserrors" hidden></div>
+  <div id="selftest" hidden></div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
